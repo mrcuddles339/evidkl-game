@@ -1,0 +1,20 @@
+{
+  "name": "evidkl-game",
+  "version": "1.0.0",
+  "description": "єВідключення — Telegram Mini App + Telegram Stars (XTR) backend for Railway",
+  "type": "module",
+  "main": "bot/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node bot/server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "telegraf": "^4.16.3"
+  }
+}

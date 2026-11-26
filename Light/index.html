@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>єВідключення — Диспетчер енергосистеми</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090a0d'/%3E%3Cpath d='M36 6L14 36h16l-4 22 24-32H34z' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="console-shell" id="consoleShell">
+    <!-- 1. ВЕРХНЯЯ ТЕЛЕМЕТРИЯ -->
+    <div class="top-left-box" id="zoneTopPower">
+      <div class="top-row"><span>Виробіток:</span><b id="genVal">152 МВт</b></div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="genBar" style="width:76%"></div></div>
+      <div class="top-row"><span>Навантаження:</span><b id="demVal">146 МВт</b></div>
+    </div>
+
+    <div class="freq-center" id="zoneFreq">
+      <div class="freq-val" id="freqVal">50.00 Hz</div>
+      <div class="freq-lbl">Частота мережі</div>
+    </div>
+
+    <div class="top-right-box">
+      <div class="top-row"><span>Батарея:</span><b id="bessPctVal">70%</b></div>
+      <div class="bess-meter-track"><div class="bess-meter-fill" id="bessBar" style="width:70%"></div></div>
+    </div>
+
+    <!-- 2. ВЕРХНИЕ КНОПКИ РЕЗЕРВА -->
+    <div class="reserve-wrap" id="zoneReserve">
+      <button class="reserve-btn" id="btnBess" onclick="cycleBess()">
+        <span>🔋 Батарея BESS</span>
+        <span class="btn-sub" id="bessModeTag">СТОП</span>
+      </button>
+      <button class="reserve-btn" id="btnTurbine" onclick="toggleTurbine()">
+        <span>🔥 Газова турбіна</span>
+        <span class="btn-sub" id="turbModeTag">ВИМК</span>
+      </button>
+    </div>
+
+    <!-- 3. ЗАГОЛОВОК РЕГИОНА И ЭКРАН КАРТЫ -->
+    <div class="map-title-bar" onclick="openRegionModal()" title="Змінити місто, етап або складність">
+      <span class="stage-chip" id="stageChip">1/4</span>
+      <span id="mapTitle">Салтівський</span>
+      <span class="diff-chip" id="diffChip">Легкий</span>
+    </div>
+
+    <div class="map-stage" id="zoneMap">
+      <canvas id="mapCanvas"></canvas>
+
+      <div class="weather-overlay" id="zoneWeather">
+        <img id="weatherImg" class="feather-radial" alt="Погода">
+        <span class="weather-caption" id="weatherCaption">Мороз -18°C</span>
+      </div>
+
+      <!-- Верхний правый HUD + скорость 1x / 2x / 3x / 5x -->
+      <div class="map-top-right" id="zoneHudPills">
+        <div class="hud-pills-row">
+          <span class="map-pill" id="clockPill">08:00</span>
+          <span class="map-pill" id="trustPill">⭐ 92%</span>
+          <span class="map-pill" id="budgetPill">450 ₴</span>
+          <button class="mini-icon-btn" onclick="openHelpMenu()" title="Довідник">?</button>
+          <button class="mini-icon-btn" id="bgmBtn" onclick="toggleMusic()" title="Звук">🔊</button>
+        </div>
+        <div class="speed-bar" id="zoneSpeed">
+          <button class="spd-btn active" id="spd-1" onclick="setGameSpeed(1)" title="1x"><img id="spdImg1" alt="1x"></button>
+          <button class="spd-btn" id="spd-2" onclick="setGameSpeed(2)" title="2x">2x</button>
+          <button class="spd-btn" id="spd-3" onclick="setGameSpeed(3)" title="3x"><img id="spdImg3" alt="3x"></button>
+          <button class="spd-btn" id="spd-5" onclick="setGameSpeed(5)" title="5x"><img id="spdImg5" alt="5x"></button>
+        </div>
+      </div>
+
+      <!-- 4 КАТЕГОРИИ TYCOON + МАГАЗИН STARS ВДОЛЬ ПРАВОЙ СТЕНКИ -->
+      <div class="right-categories-dock" id="zoneCategories">
+        <button class="cat-dock-btn" onclick="openTycoonCategory('tpp')" title="ТЕС та підстанції">
+          <img id="catImgTpp" alt="ТЕС">
+          <span class="cat-dock-lbl">ТЕС</span>
+        </button>
+        <button class="cat-dock-btn" onclick="openTycoonCategory('renewables')" title="Альтернативна енергетика">
+          <img id="catImgRen" alt="СЕС/ВЕС">
+          <span class="cat-dock-lbl">СЕС/ВЕС</span>
+        </button>
+        <button class="cat-dock-btn" onclick="openTycoonCategory('upgrades')" title="Апгрейди та накопичувачі">
+          <img id="catImgUpg" alt="Апгрейд">
+          <span class="cat-dock-lbl">Апгрейд</span>
+        </button>
+        <button class="cat-dock-btn" onclick="openTycoonCategory('protection')" title="Захист інфраструктури">
+          <img id="catImgProt" alt="Захист">
+          <span class="cat-dock-lbl">Захист</span>
+        </button>
+        <button class="cat-dock-btn star-dock" onclick="openStarsShop()" title="Магазин та бонуси">
+          <img id="catImgShop" alt="Магазин">
+          <span class="cat-dock-lbl star-lbl">⭐ Крамн.</span>
+        </button>
+      </div>
+
+      <!-- Активный индикатор импорта из ЕС (если куплен в лупе) -->
+      <div class="eu-import-pill" id="euImportPill">🇪🇺 Імпорт ЄС +35 МВт • <b id="euImportSec">25</b>с</div>
+
+      <!-- Парные плашки погоды / атак -->
+      <div class="incident-banner" id="incidentBanner">
+        <div class="incident-pair" id="incidentPair">
+          <img id="incImgOne" alt="">
+          <img id="incImgTwo" alt="">
+        </div>
+        <div class="incident-text" id="incText">Обледеніння ЛЕП</div>
+      </div>
+
+      <div class="district-tag" id="districtTag">
+        Натисніть на район для огляду <b>лупою</b> або оберіть категорію праворуч.
+      </div>
+
+      <!-- Таблички возле Лупы: базовые + ситуативные Stars -->
+      <div class="lens-controls" id="lensControls">
+        <button class="plate-close-btn" onclick="closeLens()">✕ Закрити лупу</button>
+        <button class="img-plate-btn" onclick="lensShedVoltage()">
+          <img id="btnVoltageImg" class="feather-plate" alt="Скинути напругу">
+        </button>
+        <button class="img-plate-btn" onclick="lensSendCrew()">
+          <img id="btnCrewImg" class="feather-plate" alt="Бригада">
+        </button>
+        <button class="diesel-plate-btn" onclick="lensStartDiesel()">⛽ Дизель (90 ₴)</button>
+        <button class="star-lens-btn" onclick="buyLensStar('eu_import')">
+          <img id="lensStarEuImg" alt="">
+          <span>Імпорт ЄС +35 МВт</span>
+          <b id="lensStarEuPrice">⭐ 15</b>
+        </button>
+        <button class="star-lens-btn" id="btnLensHelicopter" onclick="buyLensStar('instant_repair')">
+          <img id="lensStarHeliImg" alt="">
+          <span>Вертоліт-ремонт</span>
+          <b id="lensStarHeliPrice">⭐ 20</b>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. НИЖНИЙ ПУЛЬТ -->
+    <div class="critical-slot" id="zoneCritical">
+      <div class="critical-stage" onclick="handleCriticalTap()">
+        <span class="critical-status-pill" id="criticalPill">УВІМК</span>
+        <img id="criticalImg" class="critical-sprite" alt="Критична лінія">
+      </div>
+      <div class="deck-label">Критична лінія</div>
+    </div>
+
+    <div class="queues-panel" id="zoneQueues">
+      <div class="queues-heading">ПЕРЕМИКАЧІ ЧЕРГ</div>
+      <div class="queues-row" id="queuesRow"></div>
+    </div>
+
+    <!-- 5. ПОШАГОВОЕ ОБУЧЕНИЕ -->
+    <div class="tut-overlay" id="tutOverlay">
+      <div class="tut-ring" id="tutRing"></div>
+      <div class="tut-card" id="tutCard">
+        <div class="tut-step-badge" id="tutStepBadge">Навчання</div>
+        <div class="tut-title" id="tutTitle">Заголовок</div>
+        <div class="tut-body" id="tutBody">Опис</div>
+        <div class="tut-actions">
+          <button class="tut-btn" onclick="finishTutorial()">Пропустити</button>
+          <button class="tut-btn next" id="tutNextBtn" onclick="nextTutorialStep()">Далі →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЦЕНТРАЛЬНОЕ МОДАЛЬНОЕ ОКНО -->
+  <div class="modal-bg open" id="modalBg">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <script src="./js/game.js"></script>
+</body>
+</html>
